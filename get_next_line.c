@@ -1,85 +1,102 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: ysahnoun <ysahnoun@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/12/02 18:37:40 by ysahnoun          #+#    #+#             */
+/*   Updated: 2025/12/03 13:44:57 by ysahnoun         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #include "get_next_line.h"
 
-char *splitbefor(char *str)
+static char	*splitbefor(char *str)
 {
-    char *line;
-    int l;
+	char	*line;
+	int		l;
 
-    l = 0;
-    while(str[l] != '\n' && str[l] != '\0')
-        l++;
-    if (str[l] == '\n')
-        line = ft_substr(str, 0, l + 1);
-    else
-        line = ft_substr(str, 0, l);
-    return (line);
+	l = 0;
+	while (str[l] != '\n' && str[l] != '\0')
+		l++;
+	if (str[l] == '\n')
+		line = ft_substr(str, 0, l + 1);
+	else
+		line = ft_substr(str, 0, l);
+	return (line);
 }
 
-char *splitafter(char *str)
+static char	*splitafter(char *str)
 {
-    char *line;
-    int l;
+	char	*line;
+	int		l;
 
-    l = 0;
-    while(str[l] != '\n' && str[l] != '\0')
-        l++;
-    if (str[l] == '\0')
-        return NULL;
-    line = ft_substr(str, l + 1, ft_strlen(str) - l - 1);
-    return (line);
+	l = 0;
+	while (str[l] != '\n' && str[l] != '\0')
+		l++;
+	if (str[l] == '\0')
+		return (NULL);
+	line = ft_substr(str, l + 1, ft_strlen(str) - l - 1);
+	return (line);
 }
 
-char *read_line(int fd, char *str)
+static char	*handle_read(int fd, char *str, int *n)
 {
-    char *str1;
-    int i = 1;
-    if (!str)
-        str = ft_strdup("");
-    while(i > 0 && !ft_strchr(str,'\n'))
-    {
-        str1 = malloc(BUFFER_SIZE + 1);
-        if (!str1)
-        {
-            free(str1);
-            return (NULL);
-        }
-        i = read(fd, str1, BUFFER_SIZE);
-        if (i < 0)
-        {
-            free(str1);
-            return (NULL);
-        }
-        str1[i] = '\0';
-        str = ft_strjoin(str, str1);
-        if (!str)
-            return (NULL);
-        free(str1);
-    }
-    if (i == 0 && str[0] == '\0')
-    {
-        free(str);
-        return (NULL);
-    }
-    str[ft_strlen(str)] = '\0';
-    return (str);
+	char	*buf;
+	char	*tmp;
+
+	buf = malloc(BUFFER_SIZE + 1);
+	if (!buf)
+		return (free(str), NULL);
+	*n = read(fd, buf, BUFFER_SIZE);
+	if (*n < 0)
+		return (free(buf), free(str), NULL);
+	buf[*n] = '\0';
+	tmp = ft_strjoin(str, buf);
+	free(str);
+	free(buf);
+	return (tmp);
 }
 
-//furst if str = NULL strchr will not work
-char * get_next_line(int fd)
+static char	*read_line(int fd, char *str)
 {
-    static char *str;
-    char        *line;
-    char        *tmp;
-    char        *tmp1;
+	int		n;
 
-    if (fd < 0 || BUFFER_SIZE <= 0 || BUFFER_SIZE > 2147483647)
-        return (NULL);
-    line = read_line(fd, str);
-    if (!line)
-        return (NULL);
-    tmp1 = splitafter(line);
-    tmp = splitbefor(line);
-    str = tmp1;
-    free(line);
-    return (tmp);
+	if (!str)
+		str = ft_strdup("");
+	if (!str)
+		return (NULL);
+	n = 1;
+	while (n > 0 && !ft_strchr(str, '\n'))
+	{
+		str = handle_read(fd, str, &n);
+		if (!str)
+			return (NULL);
+	}
+	if (n == 0 && str[0] == '\0')
+		return (free(str), NULL);
+	return (str);
+}
+
+char	*get_next_line(int fd)
+{
+	static char	*str;
+	char		*line;
+	char		*tmp;
+
+	if (fd < 0 || BUFFER_SIZE <= 0 || BUFFER_SIZE > 2147483647)
+	{
+		free(str);
+		str = NULL;
+		return (NULL);
+	}
+	str = read_line(fd, str);
+	if (!str)
+		return (NULL);
+	line = splitbefor(str);
+	tmp = splitafter(str);
+	free(str);
+	str = tmp;
+	return (line);
 }
