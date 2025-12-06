@@ -46,7 +46,7 @@ static char	*handle_read(int fd, char *str, int *n)
 	char	*buf;
 	char	*tmp;
 
-	buf = malloc(BUFFER_SIZE + 1);
+	buf = malloc((size_t)BUFFER_SIZE + 1);
 	if (!buf)
 		return (free(str), NULL);
 	*n = read(fd, buf, BUFFER_SIZE);
@@ -85,7 +85,7 @@ char	*get_next_line(int fd)
 	char		*line;
 	char		*tmp;
 
-	if (fd < 0 || BUFFER_SIZE <= 0 || BUFFER_SIZE > 2147483647)
+	if (fd < 0 || BUFFER_SIZE <= 0)
 	{
 		free(str);
 		str = NULL;
